@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scientific & Financial/Cost Accounting Calculator</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter and JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom subtle scrollbars for tables and history tape */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .calc-btn {
+      transition: transform 0.06s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+      user-select: none;
+    }
+    .calc-btn:active {
+      transform: scale(0.96);
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased p-2 sm:p-4 md:p-6">
+
+  <!-- Main Embeddable Calculator Container (No Header/Footer Branding) -->
+  <div id="calc-widget" class="max-w-6xl mx-auto bg-white rounded-2xl shadow-lg border border-slate-200/80 overflow-hidden">
+    
+    <!-- Top Mode Switcher Bar -->
+    <div class="bg-slate-900 px-3 py-2.5 sm:px-5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex bg-slate-800 p-1 rounded-xl w-full sm:w-auto">
+        <button id="tab-sci" onclick="switchMainMode('sci')" class="flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-indigo-600 text-white shadow-sm">
+          Scientific Calculator
+        </button>
+        <button id="tab-fin" onclick="switchMainMode('fin')" class="flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white">
+          Financial & Cost Accounting
+        </button>
+      </div>
+
+      <div class="hidden md:flex items-center gap-2 text-xs text-slate-400">
+        <span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span>Precision Engine Ready</span>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODE 1: SCIENTIFIC CALCULATOR                                         -->
+    <!-- ===================================================================== -->
+    <div id="panel-sci" class="p-3 sm:p-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        
+        <!-- Left/Main Keypad & Display (8 cols) -->
+        <div class="lg:col-span-8 flex flex-col gap-3">
+          
+          <!-- Display Screen -->
+          <div class="bg-slate-950 text-white rounded-2xl p-4 sm:p-5 shadow-inner border border-slate-800 flex flex-col justify-between min-h-[132px]">
+            <div class="flex items-center justify-between text-xs text-slate-400 font-mono mb-2">
+              <div class="flex items-center gap-2">
+                <span id="badge-angle" class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-semibold">DEG</span>
+                <span id="badge-inv" class="hidden px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold">2ND</span>
+                <span id="badge-mem" class="hidden px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold">M: 0</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="copyText(document.getElementById('sci-result').innerText, this)" class="hover:text-white transition-colors px-2 py-0.5 rounded bg-slate-800/80 text-slate-300">Copy Result</button>
+              </div>
+            </div>
+
+            <!-- Expression Line -->
+            <div id="sci-expr" class="font-mono text-sm sm:text-base text-slate-400 text-right overflow-x-auto whitespace-nowrap min-h-[24px]">0</div>
+            
+            <!-- Main Result Line -->
+            <div id="sci-result" class="font-mono text-2xl sm:text-4xl font-bold text-right text-white overflow-x-auto whitespace-nowrap tracking-tight mt-1">0</div>
+          </div>
+
+          <!-- Mode & Memory Row -->
+          <div class="grid grid-cols-7 gap-1.5 sm:gap-2 text-xs sm:text-sm font-semibold">
+            <button onclick="toggleAngle()" id="btn-angle" class="calc-btn py-2.5 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200">DEG / RAD</button>
+            <button onclick="toggleInv()" id="btn-inv" class="calc-btn py-2.5 rounded-xl bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200">2nd</button>
+            <button onclick="memOp('MC')" class="calc-btn py-2.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">MC</button>
+            <button onclick="memOp('MR')" class="calc-btn py-2.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">MR</button>
+            <button onclick="memOp('M+')" class="calc-btn py-2.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">M+</button>
+            <button onclick="memOp('M-')" class="calc-btn py-2.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">M-</button>
+            <button onclick="memOp('MS')" class="calc-btn py-2.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">MS</button>
+          </div>
+
+          <!-- Scientific & Standard Keypad Grid (8 columns on sm+, 5 on mobile) -->
+          <div class="grid grid-cols-5 sm:grid-cols-8 gap-1.5 sm:gap-2 font-mono text-xs sm:text-sm font-medium">
+            <!-- Row 1 -->
+            <button data-fn="sin" onclick="insertSciFunc('sin')" class="sci-dyn calc-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">sin</button>
+            <button data-fn="cos" onclick="insertSciFunc('cos')" class="sci-dyn calc-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">cos</button>
+            <button data-fn="tan" onclick="insertSciFunc('tan')" class="sci-dyn calc-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">tan</button>
+            <button onclick="insertToken('(')" class="calc-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">(</button>
+            <button onclick="insertToken(')')" class="calc-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">)</button>
+            <button onclick="backspaceSci()" class="calc-btn py-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-sans font-semibold">DEL</button>
+            <button onclick="clearSci()" class="calc-btn py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-sans font-semibold col-span-2 sm:col-span-2">AC</button>
+
+            <!-- Row 2 -->
+            <button data-fn="sinh" onclick="insertSciFunc('sinh')" class="sci-dyn calc-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">sinh</button>
+            <button data-fn="cosh" onclick="insertSciFunc('cosh')" class="sci-dyn calc-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">cosh</button>
+            <button data-fn="tanh" onclick="insertSciFunc('tanh')" class="sci-dyn calc-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">tanh</button>
+            <button onclick="insertToken('^2')" class="calc-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">x²</button>
+            <button onclick="insertToken('^3')" class="calc-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">x³</button>
+            <button onclick="insertToken('^')" class="calc-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">xʸ</button>
+            <button onclick="insertToken(' mod ')" class="calc-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">mod</button>
+            <button onclick="insertToken('/')" class="calc-btn py-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-base">÷</button>
+
+            <!-- Row 3 -->
+            <button data-fn="log" onclick="insertSciFunc('log')" class="sci-dyn calc-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">log</button>
+            <button data-fn="ln" onclick="insertSciFunc('ln')" class="sci-dyn calc-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">ln</button>
+            <button onclick="insertToken('logBase(')" class="calc-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">logᵧ(x)</button>
+            <button onclick="insertToken('sqrt(')" class="calc-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">√x</button>
+            <button onclick="insertToken('7')" class="calc-btn py-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-900 font-bold text-base">7</button>
+            <button onclick="insertToken('8')" class="calc-btn py-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-900 font-bold text-base">8</button>
+            <button onclick="insertToken('9')" class="calc-btn py-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-900 font-bold text-base">9</button>
+            <button onclick="insertToken('*')" class="calc-btn py-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-base">×</button>
+
+            <!-- Row 4 -->
+            <button onclick="insertToken('cbrt(')" class="calc-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">∛x</button>
+            <button onclick="insertToken('nthRoot(')" class="calc-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">ʸ√x</button>
+            <button onclick="insertToken('!')" class="calc-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">n!</button>
+            <button onclick="insertToken('abs(')" class="calc-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">|x|</button>
+            <button onclick="insertToken('4')" class="calc-btn py-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-900 font-bold text-base">4</button>
+            <button onclick="insertToken('5')" class="calc-btn py-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-900 font-bold text-base">5</button>
+            <button onclick="insertToken('6')" class="calc-btn py-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-900 font-bold text-base">6</button>
+            <button onclick="insertToken('-')" class="calc-btn py-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-base">−</button>
+
+            <!-- Row 5 -->
+            <button onclick="insertToken('nPr(')" class="calc-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">nPr</button>
+            <button onclick="insertToken('nCr(')" class="calc-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">nCr</button>
+            <button onclick="insertToken('1/(')" class="calc-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">1/x</button>
+            <button onclick="insertToken(',')" class="calc-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">,</button>
+            <button onclick="insertToken('1')" class="calc-btn py-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-900 font-bold text-base">1</button>
+            <button onclick="insertToken('2')" class="calc-btn py-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-900 font-bold text-base">2</button>
+            <button onclick="insertToken('3')" class="calc-btn py-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-900 font-bold text-base">3</button>
+            <button onclick="insertToken('+')" class="calc-btn py-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-base">+</button>
+
+            <!-- Row 6 -->
+            <button onclick="insertToken('π')" class="calc-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">π</button>
+            <button onclick="insertToken('e')" class="calc-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">e</button>
+            <button onclick="insertToken('φ')" class="calc-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">φ</button>
+            <button onclick="insertToken('ANS')" class="calc-btn py-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-sans font-semibold">ANS</button>
+            <button onclick="insertToken('0')" class="calc-btn py-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-900 font-bold text-base">0</button>
+            <button onclick="insertToken('.')" class="calc-btn py-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-900 font-bold text-base">.</button>
+            <button onclick="insertToken('*10^')" class="calc-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">EXP</button>
+            <button onclick="evaluateSci()" class="calc-btn py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-base shadow-sm">=</button>
+          </div>
+          
+          <p class="text-[11px] text-slate-400">Tip: Use comma <code class="bg-slate-100 px-1 rounded text-slate-600">,</code> for two-argument functions like <code class="bg-slate-100 px-1 rounded text-slate-600">nPr(5,2)</code>, <code class="bg-slate-100 px-1 rounded text-slate-600">logBase(8,2)</code>, or <code class="bg-slate-100 px-1 rounded text-slate-600">nthRoot(27,3)</code>.</p>
+        </div>
+
+        <!-- Right Tape History (4 cols) -->
+        <div class="lg:col-span-4 bg-slate-50 rounded-2xl border border-slate-200/80 p-3.5 flex flex-col justify-between min-h-[320px] max-h-[540px]">
+          <div class="flex items-center justify-between pb-2.5 border-b border-slate-200">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Calculation Tape</span>
+            <button onclick="clearHistory()" class="text-xs text-rose-600 hover:text-rose-700 font-medium">Clear</button>
+          </div>
+          <div id="sci-history" class="flex-1 overflow-y-auto py-2 space-y-2">
+            <div class="text-xs text-slate-400 text-center py-10">No calculations yet. Click any past item to recall it.</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODE 2: FINANCIAL & COST ACCOUNTING CALCULATOR                        -->
+    <!-- ===================================================================== -->
+    <div id="panel-fin" class="hidden p-3 sm:p-5">
+      
+      <!-- Category Pill Navigation -->
+      <div class="flex flex-wrap gap-1.5 sm:gap-2 pb-4 mb-4 border-b border-slate-200">
+        <button onclick="switchFinModule('dep')" id="mod-btn-dep" class="fin-mod-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm">
+          1. Depreciation (All Methods)
+        </button>
+        <button onclick="switchFinModule('bad')" id="mod-btn-bad" class="fin-mod-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">
+          2. Bad Debts & Allowances
+        </button>
+        <button onclick="switchFinModule('rat')" id="mod-btn-rat" class="fin-mod-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">
+          3. Accounting Ratios
+        </button>
+        <button onclick="switchFinModule('cst')" id="mod-btn-cst" class="fin-mod-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">
+          4. Cost Accounting & CVP
+        </button>
+        <button onclick="switchFinModule('tvm')" id="mod-btn-tvm" class="fin-mod-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">
+          5. TVM, Annuities & Loans
+        </button>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- MODULE A: DEPRECIATION (ALL METHODS + FULL SCHEDULE)                -->
+      <!-- =================================================================== -->
+      <div id="fin-mod-dep" class="fin-module space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Inputs -->
+          <div class="lg:col-span-5 bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-slate-800 text-sm sm:text-base">Asset & Depreciation Parameters</h3>
+              <button onclick="resetInputs('fin-mod-dep')" class="text-xs text-slate-500 hover:text-slate-800 underline">Reset</button>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Depreciation Method</label>
+              <select id="dep-method" onchange="toggleDepInputs(); calcDepreciation();" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="SLM">Straight-Line Method (SLM)</option>
+                <option value="WDV">Written Down Value / Diminishing Balance (WDV)</option>
+                <option value="DDB">Double Declining Balance (200% DDB)</option>
+                <option value="SYD">Sum-of-the-Years'-Digits (SYD)</option>
+                <option value="UOP">Units of Production Method (UOP)</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Asset Cost ($)</label>
+                <input type="number" id="dep-cost" value="50000" oninput="calcDepreciation()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Salvage / Residual Value ($)</label>
+                <input type="number" id="dep-salvage" value="5000" oninput="calcDepreciation()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Useful Life (Years)</label>
+                <input type="number" id="dep-life" value="5" min="1" max="50" oninput="calcDepreciation()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">First-Year Months Active (1–12)</label>
+                <input type="number" id="dep-months" value="12" min="1" max="12" oninput="calcDepreciation()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono">
+              </div>
+            </div>
+
+            <!-- Conditional WDV Custom Rate -->
+            <div id="dep-wdv-box" class="hidden">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">WDV Rate (%) — <span class="text-slate-400 font-normal">Leave blank to auto-compute exact rate</span></label>
+              <input type="number" id="dep-rate" placeholder="e.g., 20" step="0.01" oninput="calcDepreciation()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono">
+            </div>
+
+            <!-- Conditional Units of Production Inputs -->
+            <div id="dep-uop-box" class="hidden space-y-2.5 pt-1 border-t border-slate-200">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Total Estimated Lifetime Units</label>
+                <input type="number" id="dep-total-units" value="100000" oninput="calcDepreciation()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Units Produced Per Year (Comma-separated)</label>
+                <input type="text" id="dep-yearly-units" value="25000, 30000, 20000, 15000, 10000" oninput="calcDepreciation()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono">
+              </div>
+            </div>
+
+            <div id="dep-formula-box" class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-100 text-xs text-indigo-950 font-mono">
+              Formula: (Cost - Salvage Value) / Useful Life
+            </div>
+          </div>
+
+          <!-- Outputs & Schedule -->
+          <div class="lg:col-span-7 flex flex-col gap-4">
+            <div id="dep-summary-cards" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+            
+            <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden flex-1">
+              <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Depreciation Schedule</span>
+                <button onclick="copyTableText('dep-table', this)" class="text-xs font-medium text-indigo-600 hover:text-indigo-800">Copy Table</button>
+              </div>
+              <div class="overflow-x-auto max-h-[340px]">
+                <table id="dep-table" class="w-full text-left border-collapse text-xs sm:text-sm font-mono">
+                  <thead class="bg-slate-50 text-slate-500 border-b border-slate-200 sticky top-0">
+                    <tr>
+                      <th class="py-2 px-3">Period</th>
+                      <th class="py-2 px-3">Opening BV</th>
+                      <th class="py-2 px-3">Depreciation</th>
+                      <th class="py-2 px-3">Accumulated</th>
+                      <th class="py-2 px-3">Ending BV</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dep-tbody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- MODULE B: BAD DEBTS & ALLOWANCE FOR DOUBTFUL ACCOUNTS               -->
+      <!-- =================================================================== -->
+      <div id="fin-mod-bad" class="fin-module hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-5 bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3.5">
+            <h3 class="font-bold text-slate-800 text-sm sm:text-base">Bad Debts & Provision Inputs</h3>
+            
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Estimation Approach</label>
+              <select id="bad-method" onchange="calcBadDebts()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium">
+                <option value="AR">Percentage of Accounts Receivable (Balance Sheet Approach)</option>
+                <option value="SALES">Percentage of Net Credit Sales (Income Statement Approach)</option>
+                <option value="AGING">Aging of Accounts Receivable Schedule</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Ending Accounts Receivable ($)</label>
+                <input type="number" id="bad-ar" value="120000" oninput="calcBadDebts()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Net Credit Sales ($)</label>
+                <input type="number" id="bad-sales" value="650000" oninput="calcBadDebts()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Estimated Uncollectible (%)</label>
+                <input type="number" id="bad-pct" value="4" step="0.1" oninput="calcBadDebts()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Unadjusted Allowance ($)</label>
+                <input type="number" id="bad-prev" value="1200" oninput="calcBadDebts()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Unadjusted Allowance Balance Type</label>
+                <select id="bad-bal-type" onchange="calcBadDebts()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                  <option value="CREDIT">Credit Balance (Normal)</option>
+                  <option value="DEBIT">Debit Balance (Deficit)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Actual Write-Offs During Period ($)</label>
+                <input type="number" id="bad-writeoff" value="800" oninput="calcBadDebts()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono">
+              </div>
+            </div>
+
+            <!-- Aging Tiers Box -->
+            <div id="bad-aging-box" class="hidden pt-2 border-t border-slate-200 space-y-2">
+              <p class="text-xs font-semibold text-slate-600">Aging Buckets (Amount : Est. % Uncollectible)</p>
+              <div class="grid grid-cols-2 gap-2 text-xs font-mono">
+                <input type="number" id="age-0-amt" value="70000" placeholder="Current Amt" oninput="calcBadDebts()" class="rounded-lg border border-slate-300 px-2 py-1.5">
+                <input type="number" id="age-0-pct" value="1" placeholder="Current %" oninput="calcBadDebts()" class="rounded-lg border border-slate-300 px-2 py-1.5">
+                <input type="number" id="age-30-amt" value="30000" placeholder="1-30d Amt" oninput="calcBadDebts()" class="rounded-lg border border-slate-300 px-2 py-1.5">
+                <input type="number" id="age-30-pct" value="5" placeholder="1-30d %" oninput="calcBadDebts()" class="rounded-lg border border-slate-300 px-2 py-1.5">
+                <input type="number" id="age-60-amt" value="15000" placeholder="31-60d Amt" oninput="calcBadDebts()" class="rounded-lg border border-slate-300 px-2 py-1.5">
+                <input type="number" id="age-60-pct" value="15" placeholder="31-60d %" oninput="calcBadDebts()" class="rounded-lg border border-slate-300 px-2 py-1.5">
+                <input type="number" id="age-90-amt" value="5000" placeholder="60+d Amt" oninput="calcBadDebts()" class="rounded-lg border border-slate-300 px-2 py-1.5">
+                <input type="number" id="age-90-pct" value="40" placeholder="60+d %" oninput="calcBadDebts()" class="rounded-lg border border-slate-300 px-2 py-1.5">
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 space-y-4">
+            <div id="bad-results-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            <div id="bad-journal-box" class="bg-slate-900 text-slate-100 rounded-2xl p-4 font-mono text-xs sm:text-sm space-y-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- MODULE C: ACCOUNTING RATIOS (LIQUIDITY, PROFITABILITY, SOLVENCY)    -->
+      <!-- =================================================================== -->
+      <div id="fin-mod-rat" class="fin-module hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Financial Statement Inputs -->
+          <div class="lg:col-span-5 bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3 max-h-[600px] overflow-y-auto">
+            <h3 class="font-bold text-slate-800 text-sm sm:text-base">Financial Statement Inputs ($)</h3>
+            
+            <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 pt-1">Balance Sheet Items</p>
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+              <div><label class="block text-slate-600 mb-0.5">Cash & Equivalents</label><input type="number" id="rat-cash" value="45000" oninput="calcRatios()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+              <div><label class="block text-slate-600 mb-0.5">Accounts Receivable</label><input type="number" id="rat-ar" value="65000" oninput="calcRatios()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+              <div><label class="block text-slate-600 mb-0.5">Inventory</label><input type="number" id="rat-inv" value="80000" oninput="calcRatios()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+              <div><label class="block text-slate-600 mb-0.5">Total Current Assets</label><input type="number" id="rat-ca" value="200000" oninput="calcRatios()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+              <div><label class="block text-slate-600 mb-0.5">Total Assets</label><input type="number" id="rat-ta" value="550000" oninput="calcRatios()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+              <div><label class="block text-slate-600 mb-0.5">Current Liabilities</label><input type="number" id="rat-cl" value="95000" oninput="calcRatios()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+              <div><label class="block text-slate-600 mb-0.5">Total Debt / Liabilities</label><input type="number" id="rat-tl" value="230000" oninput="calcRatios()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+              <div><label class="block text-slate-600 mb-0.5">Shareholders' Equity</label><input type="number" id="rat-eq" value="320000" oninput="calcRatios()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+            </div>
+
+            <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-600 pt-2">Income Statement Items</p>
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+              <div><label class="block text-slate-600 mb-0.5">Net Sales / Revenue</label><input type="number" id="rat-rev" value="750000" oninput="calcRatios()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+              <div><label class="block text-slate-600 mb-0.5">Cost of Goods Sold</label><input type="number" id="rat-cogs" value="440000" oninput="calcRatios()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+              <div><label class="block text-slate-600 mb-0.5">Operating Income (EBIT)</label><input type="number" id="rat-ebit" value="135000" oninput="calcRatios()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+              <div><label class="block text-slate-600 mb-0.5">Interest Expense</label><input type="number" id="rat-int" value="18000" oninput="calcRatios()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+              <div class="col-span-2"><label class="block text-slate-600 mb-0.5">Net Income (After Tax)</label><input type="number" id="rat-ni" value="88000" oninput="calcRatios()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+            </div>
+          </div>
+
+          <!-- Ratio Output Cards -->
+          <div id="rat-output-grid" class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[600px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- MODULE D: COST ACCOUNTING (COST SHEET, CVP/BEP, EOQ, VARIANCES)     -->
+      <!-- =================================================================== -->
+      <div id="fin-mod-cst" class="fin-module hidden space-y-4">
+        <!-- Sub-tabs for Cost Accounting -->
+        <div class="flex flex-wrap gap-2 bg-slate-100 p-1.5 rounded-xl">
+          <button onclick="switchCostSub('sheet')" id="cst-sub-sheet" class="cst-sub-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-indigo-700 shadow-sm">Cost Sheet & Pricing</button>
+          <button onclick="switchCostSub('cvp')" id="cst-sub-cvp" class="cst-sub-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900">Break-Even & CVP Analysis</button>
+          <button onclick="switchCostSub('eoq')" id="cst-sub-eoq" class="cst-sub-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900">EOQ & Inventory Control</button>
+          <button onclick="switchCostSub('var')" id="cst-sub-var" class="cst-sub-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900">Standard Costing Variances</button>
+        </div>
+
+        <!-- D1: Cost Sheet -->
+        <div id="cst-panel-sheet" class="cst-panel grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-5 bg-slate-50 p-4 rounded-2xl border border-slate-200/80 grid grid-cols-2 gap-2.5 text-xs">
+            <div class="col-span-2 font-bold text-sm text-slate-800">Cost Sheet Elements ($)</div>
+            <div><label class="block text-slate-600 mb-0.5">Direct Materials</label><input type="number" id="cs-dm" value="85000" oninput="calcCostSheet()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+            <div><label class="block text-slate-600 mb-0.5">Direct Labor</label><input type="number" id="cs-dl" value="55000" oninput="calcCostSheet()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+            <div><label class="block text-slate-600 mb-0.5">Direct Expenses</label><input type="number" id="cs-de" value="10000" oninput="calcCostSheet()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+            <div><label class="block text-slate-600 mb-0.5">Factory Overheads</label><input type="number" id="cs-foh" value="35000" oninput="calcCostSheet()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+            <div><label class="block text-slate-600 mb-0.5">Opening WIP</label><input type="number" id="cs-owip" value="8000" oninput="calcCostSheet()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+            <div><label class="block text-slate-600 mb-0.5">Closing WIP</label><input type="number" id="cs-cwip" value="6000" oninput="calcCostSheet()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+            <div><label class="block text-slate-600 mb-0.5">Admin Overheads</label><input type="number" id="cs-aoh" value="22000" oninput="calcCostSheet()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+            <div><label class="block text-slate-600 mb-0.5">Selling & Dist. OH</label><input type="number" id="cs-soh" value="18000" oninput="calcCostSheet()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+            <div><label class="block text-slate-600 mb-0.5">Opening Finished Goods</label><input type="number" id="cs-ofg" value="15000" oninput="calcCostSheet()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+            <div><label class="block text-slate-600 mb-0.5">Closing Finished Goods</label><input type="number" id="cs-cfg" value="12000" oninput="calcCostSheet()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+            <div><label class="block text-slate-600 mb-0.5">Units Produced</label><input type="number" id="cs-units" value="5000" oninput="calcCostSheet()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+            <div><label class="block text-slate-600 mb-0.5">Target Profit on Cost (%)</label><input type="number" id="cs-profit" value="25" oninput="calcCostSheet()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+          </div>
+          <div id="cs-output" class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 space-y-2 font-mono text-xs sm:text-sm"></div>
+        </div>
+
+        <!-- D2: CVP & Break-Even -->
+        <div id="cst-panel-cvp" class="cst-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-5 bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3 text-xs">
+            <h3 class="font-bold text-sm text-slate-800">CVP & Break-Even Parameters</h3>
+            <div><label class="block text-slate-600 mb-1">Selling Price per Unit ($)</label><input type="number" id="cvp-sp" value="50" oninput="calcCVP()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono"></div>
+            <div><label class="block text-slate-600 mb-1">Variable Cost per Unit ($)</label><input type="number" id="cvp-vc" value="30" oninput="calcCVP()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono"></div>
+            <div><label class="block text-slate-600 mb-1">Total Fixed Costs ($)</label><input type="number" id="cvp-fc" value="120000" oninput="calcCVP()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono"></div>
+            <div><label class="block text-slate-600 mb-1">Actual / Expected Sales Units</label><input type="number" id="cvp-units" value="8500" oninput="calcCVP()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono"></div>
+            <div><label class="block text-slate-600 mb-1">Target Pre-Tax Profit ($)</label><input type="number" id="cvp-target" value="60000" oninput="calcCVP()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono"></div>
+          </div>
+          <div id="cvp-output" class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- D3: EOQ -->
+        <div id="cst-panel-eoq" class="cst-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-5 bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3 text-xs">
+            <h3 class="font-bold text-sm text-slate-800">Inventory & EOQ Parameters</h3>
+            <div><label class="block text-slate-600 mb-1">Annual Demand (Units)</label><input type="number" id="eoq-d" value="24000" oninput="calcEOQ()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono"></div>
+            <div><label class="block text-slate-600 mb-1">Ordering Cost per Order ($)</label><input type="number" id="eoq-o" value="150" oninput="calcEOQ()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono"></div>
+            <div><label class="block text-slate-600 mb-1">Annual Carrying / Holding Cost per Unit ($)</label><input type="number" id="eoq-h" value="4.5" step="0.1" oninput="calcEOQ()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono"></div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div><label class="block text-slate-600 mb-1">Lead Time (Days)</label><input type="number" id="eoq-lt" value="5" oninput="calcEOQ()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono"></div>
+              <div><label class="block text-slate-600 mb-1">Working Days / Year</label><input type="number" id="eoq-days" value="300" oninput="calcEOQ()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono"></div>
+            </div>
+            <div><label class="block text-slate-600 mb-1">Safety Stock (Units)</label><input type="number" id="eoq-ss" value="200" oninput="calcEOQ()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono"></div>
+          </div>
+          <div id="eoq-output" class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- D4: Standard Costing Variances -->
+        <div id="cst-panel-var" class="cst-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-5 bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3 text-xs">
+            <h3 class="font-bold text-sm text-slate-800">Direct Material & Labor Standards vs Actuals</h3>
+            <p class="font-semibold text-indigo-700">Direct Material</p>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div><label class="block text-slate-600 mb-0.5">Standard Price ($/unit)</label><input type="number" id="var-sp" value="10" step="0.1" oninput="calcVariances()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+              <div><label class="block text-slate-600 mb-0.5">Actual Price ($/unit)</label><input type="number" id="var-ap" value="10.5" step="0.1" oninput="calcVariances()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+              <div><label class="block text-slate-600 mb-0.5">Std Qty for Actual Output</label><input type="number" id="var-sq" value="4000" oninput="calcVariances()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+              <div><label class="block text-slate-600 mb-0.5">Actual Qty Used</label><input type="number" id="var-aq" value="3900" oninput="calcVariances()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+            </div>
+            <p class="font-semibold text-emerald-700 pt-1">Direct Labor</p>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div><label class="block text-slate-600 mb-0.5">Standard Rate ($/hr)</label><input type="number" id="var-sr" value="22" step="0.1" oninput="calcVariances()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+              <div><label class="block text-slate-600 mb-0.5">Actual Rate ($/hr)</label><input type="number" id="var-ar" value="21.5" step="0.1" oninput="calcVariances()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+              <div><label class="block text-slate-600 mb-0.5">Std Hours for Output</label><input type="number" id="var-sh" value="1500" oninput="calcVariances()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+              <div><label class="block text-slate-600 mb-0.5">Actual Hours Worked</label><input type="number" id="var-ah" value="1580" oninput="calcVariances()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono"></div>
+            </div>
+          </div>
+          <div id="var-output" class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- MODULE E: TIME VALUE OF MONEY (TVM), ANNUITIES & LOAN AMORTIZATION  -->
+      <!-- =================================================================== -->
+      <div id="fin-mod-tvm" class="fin-module hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-5 bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3.5 text-xs">
+            <h3 class="font-bold text-sm sm:text-base text-slate-800">TVM & Loan Parameters</h3>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Calculation Mode</label>
+              <select id="tvm-mode" onchange="calcTVM()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium">
+                <option value="LUMP">Compound Interest (FV & PV of Lump Sum)</option>
+                <option value="ANNUITY">Annuity Future Value & Present Value</option>
+                <option value="LOAN">Loan Amortization / EMI Schedule</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block font-semibold text-slate-600 mb-1">Principal / PV / PMT ($)</label><input type="number" id="tvm-amt" value="25000" oninput="calcTVM()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono"></div>
+              <div><label class="block font-semibold text-slate-600 mb-1">Annual Interest Rate (%)</label><input type="number" id="tvm-rate" value="7.5" step="0.05" oninput="calcTVM()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono"></div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block font-semibold text-slate-600 mb-1">Term (Years)</label><input type="number" id="tvm-years" value="5" min="1" max="50" oninput="calcTVM()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono"></div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Compounding / Frequency</label>
+                <select id="tvm-freq" onchange="calcTVM()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                  <option value="12">Monthly (12/yr)</option>
+                  <option value="4">Quarterly (4/yr)</option>
+                  <option value="2">Semi-Annual (2/yr)</option>
+                  <option value="1">Annual (1/yr)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Payment Timing (For Annuities)</label>
+              <select id="tvm-timing" onchange="calcTVM()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                <option value="END">Ordinary Annuity (End of Period)</option>
+                <option value="BEGIN">Annuity Due (Beginning of Period)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 space-y-4">
+            <div id="tvm-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+            <div id="tvm-schedule-wrap" class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+              <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-600">
+                Period-by-Period Breakdown
+              </div>
+              <div class="overflow-x-auto max-h-[300px]">
+                <table class="w-full text-left border-collapse text-xs font-mono">
+                  <thead id="tvm-thead" class="bg-slate-50 text-slate-500 border-b border-slate-200 sticky top-0"></thead>
+                  <tbody id="tvm-tbody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Toast Notification for Copy Feedback -->
+  <div id="toast" class="fixed bottom-4 right-4 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-200">
+    Copied to clipboard
+  </div>
+
+  <script>
+    /* =========================================================================
+       UTILITY & FORMATTING HELPERS
+       ========================================================================= */
+    const fmtCurr = (n) => {
+      if (!isFinite(n) || isNaN(n)) return '$0.00';
+      return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+    };
+
+    const fmtNum = (n, dec = 2) => {
+      if (!isFinite(n) || isNaN(n)) return '0';
+      return new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: dec }).format(n);
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.innerText = msg;
+      t.classList.remove('opacity-0');
+      setTimeout(() => t.classList.add('opacity-0'), 1800);
+    }
+
+    function copyText(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Copied: ' + text);
+    }
+
+    function copyTableText(tableId) {
+      const table = document.getElementById(tableId);
+      const rows = Array.from(table.querySelectorAll('tr'));
+      const csv = rows.map(r => Array.from(r.children).map(c => c.innerText).join('\t')).join('\n');
+      copyText(csv);
+    }
+
+    function switchMainMode(mode) {
+      const isSci = mode === 'sci';
+      document.getElementById('panel-sci').classList.toggle('hidden', !isSci);
+      document.getElementById('panel-fin').classList.toggle('hidden', isSci);
+
+      document.getElementById('tab-sci').className = isSci
+        ? 'flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-indigo-600 text-white shadow-sm'
+        : 'flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white';
+
+      document.getElementById('tab-fin').className = !isSci
+        ? 'flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-indigo-600 text-white shadow-sm'
+        : 'flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white';
+    }
+
+    function switchFinModule(mod) {
+      document.querySelectorAll('.fin-module').forEach(el => el.classList.add('hidden'));
+      document.getElementById('fin-mod-' + mod).classList.remove('hidden');
+
+      document.querySelectorAll('.fin-mod-btn').forEach(btn => {
+        btn.className = 'fin-mod-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
+      });
+      document.getElementById('mod-btn-' + mod).className = 'fin-mod-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm';
+    }
+
+    function switchCostSub(sub) {
+      document.querySelectorAll('.cst-panel').forEach(el => el.classList.add('hidden'));
+      document.getElementById('cst-panel-' + sub).classList.remove('hidden');
+
+      document.querySelectorAll('.cst-sub-btn').forEach(btn => {
+        btn.className = 'cst-sub-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900';
+      });
+      document.getElementById('cst-sub-' + sub).className = 'cst-sub-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-indigo-700 shadow-sm';
+    }
+
+    function resetInputs(containerId) {
+      const inputs = document.getElementById(containerId).querySelectorAll('input');
+      inputs.forEach(inp => inp.value = inp.defaultValue);
+      calcDepreciation();
+    }
+
+    /* =========================================================================
+       MODE 1: SCIENTIFIC CALCULATOR ENGINE
+       ========================================================================= */
+    let sciExpr = '';
+    let lastAns = 0;
+    let memVal = 0;
+    let isDeg = true;
+    let isInv = false;
+    let historyList = [];
+
+    function toggleAngle() {
+      isDeg = !isDeg;
+      document.getElementById('badge-angle').innerText = isDeg ? 'DEG' : 'RAD';
+      updateLivePreview();
+    }
+
+    function toggleInv() {
+      isInv = !isInv;
+      const badge = document.getElementById('badge-inv');
+      badge.classList.toggle('hidden', !isInv);
+
+      const map = {
+        sin: isInv ? 'asin' : 'sin',
+        cos: isInv ? 'acos' : 'cos',
+        tan: isInv ? 'atan' : 'tan',
+        sinh: isInv ? 'asinh' : 'sinh',
+        cosh: isInv ? 'acosh' : 'cosh',
+        tanh: isInv ? 'atanh' : 'tanh',
+        log: isInv ? '10^' : 'log',
+        ln: isInv ? 'e^' : 'ln',
+      };
+      document.querySelectorAll('.sci-dyn').forEach(btn => {
+        const key = btn.getAttribute('data-fn');
+        btn.innerText = map[key];
+      });
+    }
+
+    function insertSciFunc(baseFn) {
+      if (!isInv) {
+        insertToken(baseFn + '(');
+        return;
+      }
+      const invMap = {
+        sin: 'asin(',
+        cos: 'acos(',
+        tan: 'atan(',
+        sinh: 'asinh(',
+        cosh: 'acosh(',
+        tanh: 'atanh(',
+        log: '10^(',
+        ln: 'e^('
+      };
+      insertToken(invMap[baseFn] || (baseFn + '('));
+    }
+
+    function insertToken(tok) {
+      if (sciExpr === '0' && /^[0-9]$/.test(tok)) {
+        sciExpr = tok;
+      } else {
+        sciExpr += tok;
+      }
+      renderSciDisplay();
+      updateLivePreview();
+    }
+
+    function backspaceSci() {
+      sciExpr = sciExpr.slice(0, -1);
+      renderSciDisplay();
+      updateLivePreview();
+    }
+
+    function clearSci() {
+      sciExpr = '';
+      document.getElementById('sci-expr').innerText = '0';
+      document.getElementById('sci-result').innerText = '0';
+    }
+
+    function renderSciDisplay() {
+      document.getElementById('sci-expr').innerText = sciExpr || '0';
+    }
+
+    // Mathematical helper functions exposed to safe evaluator
+    function factorial(n) {
+      if (n < 0 || !Number.isInteger(n)) return NaN;
+      if (n > 170) return Infinity;
+      let res = 1;
+      for (let i = 2; i <= n; i++) res *= i;
+      return res;
+    }
+    function nPr(n, r) {
+      if (n < 0 || r < 0 || r > n || !Number.isInteger(n) || !Number.isInteger(r)) return NaN;
+      return factorial(n) / factorial(n - r);
+    }
+    function nCr(n, r) {
+      if (n < 0 || r < 0 || r > n || !Number.isInteger(n) || !Number.isInteger(r)) return NaN;
+      return factorial(n) / (factorial(r) * factorial(n - r));
+    }
+    function logBase(x, base) {
+      return Math.log(x) / Math.log(base);
+    }
+    function nthRoot(x, y) {
+      return Math.pow(x, 1 / y);
+    }
+
+    function compileAndEval(raw) {
+      if (!raw || !raw.trim()) return 0;
+      let s = raw;
+
+      // Auto-close unclosed parentheses
+      const openCount = (s.match(/\(/g) || []).length;
+      const closeCount = (s.match(/\)/g) || []).length;
+      if (openCount > closeCount) {
+        s += ')'.repeat(openCount - closeCount);
+      }
+
+      // Replace constants & tokens
+      s = s.replace(/π/g, '(Math.PI)')
+           .replace(/φ/g, '((1+Math.sqrt(5))/2)')
+           .replace(/\bANS\b/g, `(${lastAns})`)
+           .replace(/\bmod\b/g, '%')
+           .replace(/\^/g, '**');
+
+      // Handle standalone 'e' (Euler's number) without breaking scientific notation like 1e+5
+      s = s.replace(/(?<![0-9.])e(?![0-9+\-])/g, '(Math.E)');
+
+      // Handle postfix factorial: e.g. 5! or (3+2)!
+      s = s.replace(/(\d+(?:\.\d+)?|\([^()]*\))!/g, 'factorial($1)');
+
+      // Degree/Radian trig wrappers
+      const trigSin = (x) => Math.sin(isDeg ? x * Math.PI / 180 : x);
+      const trigCos = (x) => Math.cos(isDeg ? x * Math.PI / 180 : x);
+      const trigTan = (x) => {
+        if (isDeg && Math.abs(x % 180) === 90) return NaN;
+        return Math.tan(isDeg ? x * Math.PI / 180 : x);
+      };
+      const trigAsin = (x) => isDeg ? Math.asin(x) * 180 / Math.PI : Math.asin(x);
+      const trigAcos = (x) => isDeg ? Math.acos(x) * 180 / Math.PI : Math.acos(x);
+      const trigAtan = (x) => isDeg ? Math.atan(x) * 180 / Math.PI : Math.atan(x);
+
+      const scope = {
+        sin: trigSin, cos: trigCos, tan: trigTan,
+        asin: trigAsin, acos: trigAcos, atan: trigAtan,
+        sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh,
+        asinh: Math.asinh, acosh: Math.acosh, atanh: Math.atanh,
+        log: Math.log10, ln: Math.log, logBase,
+        sqrt: Math.sqrt, cbrt: Math.cbrt, nthRoot,
+        abs: Math.abs, factorial, nPr, nCr, Math
+      };
+
+      // Implicit multiplication e.g. 2π or 2(3+4) or )(
+      s = s.replace(/(\d)(\()/g, '$1*$2')
+           .replace(/(\))(\d)/g, '$1*$2')
+           .replace(/(\))(\()/g, '$1*$2');
+
+      const fn = new Function(...Object.keys(scope), `return (${s});`);
+      const val = fn(...Object.values(scope));
+      if (typeof val !== 'number' || Number.isNaN(val)) throw new Error('Math Error');
+      // Clean floating-point dust (e.g., sin(180 deg) -> 0)
+      return Math.abs(val) < 1e-14 ? 0 : Number(val.toPrecision(12));
+    }
+
+    function updateLivePreview() {
+      try {
+        if (!sciExpr) return;
+        const res = compileAndEval(sciExpr);
+        if (isFinite(res)) {
+          document.getElementById('sci-result').innerText = res;
+        }
+      } catch (_) {
+        // Ignore incomplete expression while typing
+      }
+    }
+
+    function evaluateSci() {
+      if (!sciExpr) return;
+      try {
+        const res = compileAndEval(sciExpr);
+        const formatted = isFinite(res) ? res.toString() : (res > 0 ? 'Infinity' : '-Infinity');
+        document.getElementById('sci-result').innerText = formatted;
+        if (isFinite(res)) {
+          lastAns = res;
+          historyList.unshift({ expr: sciExpr, res: formatted });
+          renderHistory();
+          sciExpr = formatted;
+        }
+      } catch (err) {
+        document.getElementById('sci-result').innerText = 'Syntax / Math Error';
+      }
+    }
+
+    function memOp(op) {
+      const current = parseFloat(document.getElementById('sci-result').innerText) || 0;
+      if (op === 'MC') memVal = 0;
+      if (op === 'MS') memVal = current;
+      if (op === 'M+') memVal += current;
+      if (op === 'M-') memVal -= current;
+      if (op === 'MR') {
+        insertToken(memVal.toString());
+        return;
+      }
+      const badge = document.getElementById('badge-mem');
+      badge.innerText = 'M: ' + memVal;
+      badge.classList.toggle('hidden', memVal === 0);
+    }
+
+    function renderHistory() {
+      const box = document.getElementById('sci-history');
+      if (!historyList.length) {
+        box.innerHTML = '<div class="text-xs text-slate-400 text-center py-10">No calculations yet. Click any past item to recall it.</div>';
+        return;
+      }
+      box.innerHTML = historyList.slice(0, 30).map((item, idx) => `
+        <div onclick="recallHistory(${idx})" class="p-2.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 cursor-pointer transition-all">
+          <div class="font-mono text-[11px] text-slate-500 truncate">${item.expr}</div>
+          <div class="font-mono text-sm font-bold text-slate-900 text-right">= ${item.res}</div>
+        </div>
+      `).join('');
+    }
+
+    function recallHistory(idx) {
+      sciExpr = historyList[idx].expr;
+      renderSciDisplay();
+      updateLivePreview();
+    }
+
+    function clearHistory() {
+      historyList = [];
+      renderHistory();
+    }
+
+    // Keyboard Support when Scientific Tab is visible
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('panel-sci').classList.contains('hidden')) return;
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+
+      if (/^[0-9+\-*/().^]$/.test(e.key)) {
+        e.preventDefault();
+        insertToken(e.key);
+      } else if (e.key === 'Enter' || e.key === '=') {
+        e.preventDefault();
+        evaluateSci();
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        backspaceSci();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        clearSci();
+      }
+    });
+
+    /* =========================================================================
+       MODULE A: DEPRECIATION (ALL METHODS)
+       ========================================================================= */
+    function toggleDepInputs() {
+      const m = document.getElementById('dep-method').value;
+      document.getElementById('dep-wdv-box').classList.toggle('hidden', m !== 'WDV');
+      document.getElementById('dep-uop-box').classList.toggle('hidden', m !== 'UOP');
+    }
+
+    function calcDepreciation() {
+      const method = document.getElementById('dep-method').value;
+      const cost = parseFloat(document.getElementById('dep-cost').value) || 0;
+      const salvage = parseFloat(document.getElementById('dep-salvage').value) || 0;
+      const life = Math.max(1, parseInt(document.getElementById('dep-life').value) || 1);
+      const m1 = Math.min(12, Math.max(1, parseInt(document.getElementById('dep-months').value) || 12));
+      const factor1 = m1 / 12;
+
+      const depreciableBase = Math.max(0, cost - salvage);
+      let rows = [];
+      let formulaText = '';
+      let extraMetricLabel = 'Annual Rate / Base';
+      let extraMetricVal = '';
+
+      if (method === 'SLM') {
+        const annualDep = depreciableBase / life;
+        formulaText = `SLM: (Cost ${fmtCurr(cost)} − Salvage ${fmtCurr(salvage)}) / ${life} yrs = ${fmtCurr(annualDep)}/yr`;
+        extraMetricVal = fmtCurr(annualDep) + ' / yr';
+
+        let bv = cost, acc = 0;
+        const totalPeriods = m1 < 12 ? life + 1 : life;
+        for (let y = 1; y <= totalPeriods; y++) {
+          let dep = annualDep;
+          if (y === 1) dep = annualDep * factor1;
+          else if (m1 < 12 && y === totalPeriods) dep = annualDep * (1 - factor1);
+          if (bv - dep < salvage) dep = Math.max(0, bv - salvage);
+          acc += dep;
+          rows.push({ period: `Year ${y}`, open: bv, dep, acc, end: bv - dep });
+          bv -= dep;
+        }
+      } else if (method === 'WDV') {
+        let customRate = parseFloat(document.getElementById('dep-rate').value);
+        let rate = (!isNaN(customRate) && customRate > 0)
+          ? customRate / 100
+          : (cost > 0 && salvage > 0 ? 1 - Math.pow(salvage / cost, 1 / life) : 1 / life);
+
+        formulaText = `WDV: Book Value × ${(rate * 100).toFixed(2)}% | Formula: 1 − (Salvage / Cost)^(1/n)`;
+        extraMetricVal = (rate * 100).toFixed(2) + '% / yr';
+
+        let bv = cost, acc = 0;
+        const totalPeriods = m1 < 12 ? life + 1 : life;
+        for (let y = 1; y <= totalPeriods; y++) {
+          let dep = bv * rate * (y === 1 ? factor1 : 1);
+          if (bv - dep < salvage) dep = Math.max(0, bv - salvage);
+          acc += dep;
+          rows.push({ period: `Year ${y}`, open: bv, dep, acc, end: bv - dep });
+          bv -= dep;
+        }
+      } else if (method === 'DDB') {
+        const rate = (2 / life);
+        formulaText = `DDB: Opening Book Value × (2 / ${life}) = ${(rate * 100).toFixed(2)}% (Stops at Salvage Value)`;
+        extraMetricVal = (rate * 100).toFixed(2) + '% (200% DDB)';
+
+        let bv = cost, acc = 0;
+        const totalPeriods = m1 < 12 ? life + 1 : life;
+        for (let y = 1; y <= totalPeriods; y++) {
+          let dep = bv * rate * (y === 1 ? factor1 : 1);
+          if (bv - dep < salvage) dep = Math.max(0, bv - salvage);
+          acc += dep;
+          rows.push({ period: `Year ${y}`, open: bv, dep, acc, end: bv - dep });
+          bv -= dep;
+        }
+      } else if (method === 'SYD') {
+        const sydSum = (life * (life + 1)) / 2;
+        formulaText = `SYD Sum = n(n+1)/2 = ${sydSum} | Dep = Depreciable Base × (Remaining Life / ${sydSum})`;
+        extraMetricVal = `SYD Sum = ${sydSum}`;
+
+        let bv = cost, acc = 0;
+        const fullYears = [];
+        for (let i = 0; i < life; i++) {
+          fullYears.push(depreciableBase * ((life - i) / sydSum));
+        }
+
+        if (m1 === 12) {
+          for (let y = 1; y <= life; y++) {
+            const dep = fullYears[y - 1];
+            acc += dep;
+            rows.push({ period: `Year ${y}`, open: bv, dep, acc, end: bv - dep });
+            bv -= dep;
+          }
+        } else {
+          for (let y = 1; y <= life + 1; y++) {
+            let dep = 0;
+            if (y === 1) dep = fullYears[0] * factor1;
+            else if (y <= life) dep = fullYears[y - 2] * (1 - factor1) + fullYears[y - 1] * factor1;
+            else dep = fullYears[life - 1] * (1 - factor1);
+            acc += dep;
+            rows.push({ period: `Year ${y}`, open: bv, dep, acc, end: bv - dep });
+            bv -= dep;
+          }
+        }
+      } else if (method === 'UOP') {
+        const totUnits = Math.max(1, parseFloat(document.getElementById('dep-total-units').value) || 1);
+        const ratePerUnit = depreciableBase / totUnits;
+        const yearlyUnits = document.getElementById('dep-yearly-units').value
+          .split(',')
+          .map(x => parseFloat(x.trim()) || 0);
+
+        formulaText = `UOP Rate: (${fmtCurr(cost)} − ${fmtCurr(salvage)}) / ${fmtNum(totUnits)} units = ${fmtCurr(ratePerUnit)}/unit`;
+        extraMetricVal = fmtCurr(ratePerUnit) + ' / unit';
+
+        let bv = cost, acc = 0;
+        yearlyUnits.forEach((u, idx) => {
+          let dep = u * ratePerUnit;
+          if (bv - dep < salvage) dep = Math.max(0, bv - salvage);
+          acc += dep;
+          rows.push({ period: `Yr ${idx + 1} (${fmtNum(u)} u)`, open: bv, dep, acc, end: bv - dep });
+          bv -= dep;
+        });
+      }
+
+      document.getElementById('dep-formula-box').innerText = formulaText;
+      const totalDep = rows.reduce((s, r) => s + r.dep, 0);
+      const finalBV = rows.length ? rows[rows.length - 1].end : cost;
+
+      document.getElementById('dep-summary-cards').innerHTML = `
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div class="text-[11px] text-slate-500 font-semibold">Depreciable Base</div>
+          <div class="text-base sm:text-lg font-bold font-mono text-slate-900 mt-0.5">${fmtCurr(depreciableBase)}</div>
+        </div>
+        <div class="bg-indigo-50 p-3 rounded-xl border border-indigo-200">
+          <div class="text-[11px] text-indigo-600 font-semibold">${extraMetricLabel}</div>
+          <div class="text-base sm:text-lg font-bold font-mono text-indigo-900 mt-0.5">${extraMetricVal}</div>
+        </div>
+        <div class="bg-emerald-50 p-3 rounded-xl border border-emerald-200 col-span-2 sm:col-span-1">
+          <div class="text-[11px] text-emerald-700 font-semibold">Total Depreciated / End BV</div>
+          <div class="text-sm sm:text-base font-bold font-mono text-emerald-900 mt-0.5">${fmtCurr(totalDep)} / ${fmtCurr(finalBV)}</div>
+        </div>
+      `;
+
+      document.getElementById('dep-tbody').innerHTML = rows.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2 px-3 font-semibold text-slate-700">${r.period}</td>
+          <td class="py-2 px-3 text-slate-600">${fmtCurr(r.open)}</td>
+          <td class="py-2 px-3 font-semibold text-indigo-600">${fmtCurr(r.dep)}</td>
+          <td class="py-2 px-3 text-slate-600">${fmtCurr(r.acc)}</td>
+          <td class="py-2 px-3 font-bold text-slate-900">${fmtCurr(r.end)}</td>
+        </tr>
+      `).join('');
+    }
+
+    /* =========================================================================
+       MODULE B: BAD DEBTS & ALLOWANCE FOR DOUBTFUL ACCOUNTS
+       ========================================================================= */
+    function calcBadDebts() {
+      const method = document.getElementById('bad-method').value;
+      document.getElementById('bad-aging-box').classList.toggle('hidden', method !== 'AGING');
+
+      const ar = parseFloat(document.getElementById('bad-ar').value) || 0;
+      const sales = parseFloat(document.getElementById('bad-sales').value) || 0;
+      const pct = (parseFloat(document.getElementById('bad-pct').value) || 0) / 100;
+      const prevAllow = parseFloat(document.getElementById('bad-prev').value) || 0;
+      const balType = document.getElementById('bad-bal-type').value;
+      const writeoff = parseFloat(document.getElementById('bad-writeoff').value) || 0;
+
+      // Signed unadjusted allowance (+ = Credit, - = Debit)
+      const signedPrev = (balType === 'CREDIT' ? prevAllow : -prevAllow) - writeoff;
+
+      let badDebtExpense = 0;
+      let endingAllowance = 0;
+      let explanation = '';
+
+      if (method === 'AR') {
+        endingAllowance = ar * pct;
+        badDebtExpense = endingAllowance - signedPrev;
+        explanation = `Target Ending Allowance = ${fmtCurr(ar)} × ${(pct * 100).toFixed(2)}% = ${fmtCurr(endingAllowance)}. Adjusted for net existing balance (${fmtCurr(signedPrev)}).`;
+      } else if (method === 'SALES') {
+        badDebtExpense = sales * pct;
+        endingAllowance = signedPrev + badDebtExpense;
+        explanation = `Bad Debt Expense = Net Credit Sales ${fmtCurr(sales)} × ${(pct * 100).toFixed(2)}% = ${fmtCurr(badDebtExpense)}. Added directly to existing allowance.`;
+      } else if (method === 'AGING') {
+        const b0 = (parseFloat(document.getElementById('age-0-amt').value) || 0) * ((parseFloat(document.getElementById('age-0-pct').value) || 0) / 100);
+        const b30 = (parseFloat(document.getElementById('age-30-amt').value) || 0) * ((parseFloat(document.getElementById('age-30-pct').value) || 0) / 100);
+        const b60 = (parseFloat(document.getElementById('age-60-amt').value) || 0) * ((parseFloat(document.getElementById('age-60-pct').value) || 0) / 100);
+        const b90 = (parseFloat(document.getElementById('age-90-amt').value) || 0) * ((parseFloat(document.getElementById('age-90-pct').value) || 0) / 100);
+        endingAllowance = b0 + b30 + b60 + b90;
+        badDebtExpense = endingAllowance - signedPrev;
+        explanation = `Aging Schedule Total Required Allowance = ${fmtCurr(endingAllowance)} (${fmtCurr(b0)} + ${fmtCurr(b30)} + ${fmtCurr(b60)} + ${fmtCurr(b90)}).`;
+      }
+
+      const endingAR = Math.max(0, ar - writeoff);
+      const nrv = endingAR - endingAllowance;
+
+      document.getElementById('bad-results-cards').innerHTML = `
+        <div class="bg-indigo-50 p-3.5 rounded-2xl border border-indigo-200">
+          <div class="text-xs font-semibold text-indigo-700">Bad Debt Expense (Income Stmt)</div>
+          <div class="text-xl font-bold font-mono text-indigo-950 mt-1">${fmtCurr(badDebtExpense)}</div>
+        </div>
+        <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+          <div class="text-xs font-semibold text-slate-600">Ending Allowance for Doubtful Accts</div>
+          <div class="text-xl font-bold font-mono text-slate-900 mt-1">${fmtCurr(endingAllowance)}</div>
+        </div>
+        <div class="bg-emerald-50 p-3.5 rounded-2xl border border-emerald-200">
+          <div class="text-xs font-semibold text-emerald-700">Net Realizable Value (NRV) of AR</div>
+          <div class="text-xl font-bold font-mono text-emerald-950 mt-1">${fmtCurr(nrv)}</div>
+        </div>
+        <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+          <div class="text-xs font-semibold text-slate-600">Net Unadjusted Allowance (Post Write-off)</div>
+          <div class="text-xl font-bold font-mono text-slate-900 mt-1">${fmtCurr(signedPrev)} ${signedPrev >= 0 ? 'Cr' : 'Dr'}</div>
+        </div>
+      `;
+
+      document.getElementById('bad-journal-box').innerHTML = `
+        <div class="text-xs uppercase tracking-wider text-indigo-400 font-bold">Adjusting Journal Entry & Analysis</div>
+        <p class="text-slate-300 text-xs">${explanation}</p>
+        <div class="pt-2 border-t border-slate-800 space-y-1">
+          <div class="flex justify-between"><span>Dr. Bad Debt Expense</span><span class="text-emerald-400">${fmtCurr(Math.max(0, badDebtExpense))}</span></div>
+          <div class="flex justify-between pl-6"><span>Cr. Allowance for Doubtful Accounts</span><span class="text-amber-400">${fmtCurr(Math.max(0, badDebtExpense))}</span></div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       MODULE C: ACCOUNTING RATIOS
+       ========================================================================= */
+    function calcRatios() {
+      const cash = parseFloat(document.getElementById('rat-cash').value) || 0;
+      const ar = parseFloat(document.getElementById('rat-ar').value) || 0;
+      const inv = parseFloat(document.getElementById('rat-inv').value) || 0;
+      const ca = parseFloat(document.getElementById('rat-ca').value) || 0;
+      const ta = parseFloat(document.getElementById('rat-ta').value) || 0;
+      const cl = parseFloat(document.getElementById('rat-cl').value) || 0;
+      const tl = parseFloat(document.getElementById('rat-tl').value) || 0;
+      const eq = parseFloat(document.getElementById('rat-eq').value) || 0;
+      const rev = parseFloat(document.getElementById('rat-rev').value) || 0;
+      const cogs = parseFloat(document.getElementById('rat-cogs').value) || 0;
+      const ebit = parseFloat(document.getElementById('rat-ebit').value) || 0;
+      const intExp = parseFloat(document.getElementById('rat-int').value) || 0;
+      const ni = parseFloat(document.getElementById('rat-ni').value) || 0;
+
+      const safeDiv = (a, b) => (b === 0 ? 0 : a / b);
+      const gp = rev - cogs;
+
+      const ratios = [
+        { cat: 'Liquidity', name: 'Current Ratio', val: safeDiv(ca, cl).toFixed(2) + 'x', formula: 'Current Assets / Current Liabilities', note: 'Benchmark: 1.5x – 2.0x' },
+        { cat: 'Liquidity', name: 'Quick (Acid-Test) Ratio', val: safeDiv(ca - inv, cl).toFixed(2) + 'x', formula: '(Current Assets − Inventory) / Current Liabilities', note: 'Benchmark: ≥ 1.0x' },
+        { cat: 'Liquidity', name: 'Cash Ratio', val: safeDiv(cash, cl).toFixed(2) + 'x', formula: 'Cash & Equivalents / Current Liabilities', note: 'Immediate cash coverage' },
+        { cat: 'Liquidity', name: 'Net Working Capital', val: fmtCurr(ca - cl), formula: 'Current Assets − Current Liabilities', note: 'Short-term operating liquidity' },
+        { cat: 'Profitability', name: 'Gross Profit Margin', val: (safeDiv(gp, rev) * 100).toFixed(2) + '%', formula: '(Revenue − COGS) / Revenue', note: 'Core production margin' },
+        { cat: 'Profitability', name: 'Operating Margin (EBIT)', val: (safeDiv(ebit, rev) * 100).toFixed(2) + '%', formula: 'EBIT / Revenue', note: 'Operational efficiency' },
+        { cat: 'Profitability', name: 'Net Profit Margin', val: (safeDiv(ni, rev) * 100).toFixed(2) + '%', formula: 'Net Income / Revenue', note: 'Bottom-line profitability' },
+        { cat: 'Profitability', name: 'Return on Assets (ROA)', val: (safeDiv(ni, ta) * 100).toFixed(2) + '%', formula: 'Net Income / Total Assets', note: 'Asset profit generation' },
+        { cat: 'Profitability', name: 'Return on Equity (ROE)', val: (safeDiv(ni, eq) * 100).toFixed(2) + '%', formula: 'Net Income / Shareholders\' Equity', note: 'Return to shareholders' },
+        { cat: 'Solvency', name: 'Debt-to-Equity Ratio', val: safeDiv(tl, eq).toFixed(2) + 'x', formula: 'Total Liabilities / Shareholders\' Equity', note: 'Financial leverage measure' },
+        { cat: 'Solvency', name: 'Debt-to-Assets Ratio', val: (safeDiv(tl, ta) * 100).toFixed(2) + '%', formula: 'Total Liabilities / Total Assets', note: 'Assets financed by debt' },
+        { cat: 'Solvency', name: 'Interest Coverage Ratio', val: safeDiv(ebit, intExp).toFixed(2) + 'x', formula: 'EBIT / Interest Expense', note: 'Benchmark: > 2.5x' },
+        { cat: 'Efficiency', name: 'Inventory Turnover & DSI', val: `${safeDiv(cogs, inv).toFixed(2)}x (${Math.round(safeDiv(365, safeDiv(cogs, inv)))}d)`, formula: 'COGS / Inventory | 365 / Turnover', note: 'Stock movement speed' },
+        { cat: 'Efficiency', name: 'Receivables Turnover & DSO', val: `${safeDiv(rev, ar).toFixed(2)}x (${Math.round(safeDiv(365, safeDiv(rev, ar)))}d)`, formula: 'Net Sales / AR | 365 / Turnover', note: 'Collection speed in days' },
+        { cat: 'Efficiency', name: 'Total Asset Turnover', val: safeDiv(rev, ta).toFixed(2) + 'x', formula: 'Net Sales / Total Assets', note: 'Revenue per $ of assets' },
+      ];
+
+      document.getElementById('rat-output-grid').innerHTML = ratios.map(r => `
+        <div class="p-3 rounded-xl bg-white border border-slate-200 hover:border-indigo-300 transition-colors">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 text-slate-600">${r.cat}</span>
+            <span class="text-[11px] text-slate-400">${r.note}</span>
+          </div>
+          <div class="flex items-baseline justify-between mt-1.5">
+            <span class="text-xs sm:text-sm font-bold text-slate-800">${r.name}</span>
+            <span class="text-base sm:text-lg font-bold font-mono text-indigo-600">${r.val}</span>
+          </div>
+          <div class="text-[11px] font-mono text-slate-500 mt-1">${r.formula}</div>
+        </div>
+      `).join('');
+    }
+
+    /* =========================================================================
+       MODULE D: COST ACCOUNTING (COST SHEET, CVP, EOQ, VARIANCES)
+       ========================================================================= */
+    function calcCostSheet() {
+      const dm = parseFloat(document.getElementById('cs-dm').value) || 0;
+      const dl = parseFloat(document.getElementById('cs-dl').value) || 0;
+      const de = parseFloat(document.getElementById('cs-de').value) || 0;
+      const foh = parseFloat(document.getElementById('cs-foh').value) || 0;
+      const owip = parseFloat(document.getElementById('cs-owip').value) || 0;
+      const cwip = parseFloat(document.getElementById('cs-cwip').value) || 0;
+      const aoh = parseFloat(document.getElementById('cs-aoh').value) || 0;
+      const soh = parseFloat(document.getElementById('cs-soh').value) || 0;
+      const ofg = parseFloat(document.getElementById('cs-ofg').value) || 0;
+      const cfg = parseFloat(document.getElementById('cs-cfg').value) || 0;
+      const units = Math.max(1, parseFloat(document.getElementById('cs-units').value) || 1);
+      const profitPct = (parseFloat(document.getElementById('cs-profit').value) || 0) / 100;
+
+      const primeCost = dm + dl + de;
+      const grossFactoryCost = primeCost + foh;
+      const netWorksCost = grossFactoryCost + owip - cwip;
+      const costOfProduction = netWorksCost + aoh;
+      const cogs = costOfProduction + ofg - cfg;
+      const costOfSales = cogs + soh;
+      const profit = costOfSales * profitPct;
+      const totalSales = costOfSales + profit;
+
+      const row = (label, amt, highlight = false) => `
+        <div class="flex justify-between py-1.5 px-2.5 rounded-lg ${highlight ? 'bg-indigo-50 font-bold text-indigo-950' : 'text-slate-700'}">
+          <span>${label}</span>
+          <span>${fmtCurr(amt)} <span class="text-[11px] text-slate-400">(${fmtCurr(amt / units)}/u)</span></span>
+        </div>
+      `;
+
+      document.getElementById('cs-output').innerHTML = `
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-500 pb-1 border-b border-slate-200">Statement of Cost & Profit (${fmtNum(units)} Units)</div>
+        ${row('1. Prime Cost (DM + DL + DE)', primeCost, true)}
+        ${row('2. Factory / Works Cost (Adj. for WIP)', netWorksCost, true)}
+        ${row('3. Cost of Production (+ Admin OH)', costOfProduction, true)}
+        ${row('4. Cost of Goods Sold (Adj. for FG)', cogs, true)}
+        ${row('5. Total Cost / Cost of Sales (+ S&D OH)', costOfSales, true)}
+        ${row(`6. Target Profit (${(profitPct * 100).toFixed(1)}% on Cost)`, profit, false)}
+        <div class="flex justify-between py-2.5 px-3 rounded-xl bg-emerald-600 text-white font-bold text-sm mt-2">
+          <span>Recommended Selling Value / Unit Price</span>
+          <span>${fmtCurr(totalSales)} (${fmtCurr(totalSales / units)}/u)</span>
+        </div>
+      `;
+    }
+
+    function calcCVP() {
+      const sp = parseFloat(document.getElementById('cvp-sp').value) || 0;
+      const vc = parseFloat(document.getElementById('cvp-vc').value) || 0;
+      const fc = parseFloat(document.getElementById('cvp-fc').value) || 0;
+      const units = parseFloat(document.getElementById('cvp-units').value) || 0;
+      const target = parseFloat(document.getElementById('cvp-target').value) || 0;
+
+      const cmUnit = sp - vc;
+      const cmRatio = sp > 0 ? cmUnit / sp : 0;
+      const bepUnits = cmUnit > 0 ? fc / cmUnit : 0;
+      const bepSales = cmRatio > 0 ? fc / cmRatio : 0;
+      const targetUnits = cmUnit > 0 ? (fc + target) / cmUnit : 0;
+      const targetSales = cmRatio > 0 ? (fc + target) / cmRatio : 0;
+      const actualSales = units * sp;
+      const mosUnits = units - bepUnits;
+      const mosSales = actualSales - bepSales;
+      const mosPct = actualSales > 0 ? (mosSales / actualSales) * 100 : 0;
+      const currentProfit = (units * cmUnit) - fc;
+
+      const cards = [
+        { label: 'Contribution Margin / Unit', val: fmtCurr(cmUnit), sub: `CM Ratio (P/V): ${(cmRatio * 100).toFixed(2)}%`, accent: 'indigo' },
+        { label: 'Break-Even Point (Units)', val: fmtNum(bepUnits, 1) + ' units', sub: `BEP Revenue: ${fmtCurr(bepSales)}`, accent: 'emerald' },
+        { label: 'Target Profit Volume', val: fmtNum(targetUnits, 1) + ' units', sub: `Required Revenue: ${fmtCurr(targetSales)}`, accent: 'slate' },
+        { label: 'Margin of Safety (MOS)', val: fmtCurr(mosSales), sub: `${fmtNum(mosUnits, 1)} units (${mosPct.toFixed(1)}%)`, accent: 'slate' },
+        { label: 'Projected Operating Profit', val: fmtCurr(currentProfit), sub: `At ${fmtNum(units)} units sold`, accent: currentProfit >= 0 ? 'emerald' : 'rose' },
+      ];
+
+      document.getElementById('cvp-output').innerHTML = cards.map(c => `
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+          <div class="text-xs font-semibold text-slate-500">${c.label}</div>
+          <div class="text-lg sm:text-xl font-bold font-mono text-slate-900 mt-1">${c.val}</div>
+          <div class="text-xs font-mono text-indigo-600 mt-0.5">${c.sub}</div>
+        </div>
+      `).join('');
+    }
+
+    function calcEOQ() {
+      const D = parseFloat(document.getElementById('eoq-d').value) || 0;
+      const O = parseFloat(document.getElementById('eoq-o').value) || 0;
+      const H = parseFloat(document.getElementById('eoq-h').value) || 0;
+      const lt = parseFloat(document.getElementById('eoq-lt').value) || 0;
+      const days = Math.max(1, parseFloat(document.getElementById('eoq-days').value) || 300);
+      const ss = parseFloat(document.getElementById('eoq-ss').value) || 0;
+
+      const eoq = H > 0 ? Math.sqrt((2 * D * O) / H) : 0;
+      const ordersPerYear = eoq > 0 ? D / eoq : 0;
+      const orderingCost = ordersPerYear * O;
+      const carryingCost = (eoq / 2) * H;
+      const totalInvCost = orderingCost + carryingCost;
+      const dailyUsage = D / days;
+      const reorderLevel = (dailyUsage * lt) + ss;
+
+      const items = [
+        { label: 'Economic Order Quantity (EOQ)', val: fmtNum(eoq, 1) + ' units', sub: 'Formula: √(2DO / H)' },
+        { label: 'Reorder Point (ROL)', val: fmtNum(reorderLevel, 1) + ' units', sub: `Daily Usage: ${fmtNum(dailyUsage, 1)} u/day` },
+        { label: 'Optimal Orders Per Year', val: fmtNum(ordersPerYear, 2) + ' orders', sub: `Cycle: Every ${fmtNum(days / Math.max(1, ordersPerYear), 1)} days` },
+        { label: 'Total Annual Inventory Cost', val: fmtCurr(totalInvCost), sub: `Order: ${fmtCurr(orderingCost)} + Hold: ${fmtCurr(carryingCost)}` },
+      ];
+
+      document.getElementById('eoq-output').innerHTML = items.map(i => `
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+          <div class="text-xs font-semibold text-slate-500">${i.label}</div>
+          <div class="text-lg sm:text-xl font-bold font-mono text-slate-900 mt-1">${i.val}</div>
+          <div class="text-xs font-mono text-indigo-600 mt-0.5">${i.sub}</div>
+        </div>
+      `).join('');
+    }
+
+    function calcVariances() {
+      const sp = parseFloat(document.getElementById('var-sp').value) || 0;
+      const ap = parseFloat(document.getElementById('var-ap').value) || 0;
+      const sq = parseFloat(document.getElementById('var-sq').value) || 0;
+      const aq = parseFloat(document.getElementById('var-aq').value) || 0;
+
+      const sr = parseFloat(document.getElementById('var-sr').value) || 0;
+      const ar = parseFloat(document.getElementById('var-ar').value) || 0;
+      const sh = parseFloat(document.getElementById('var-sh').value) || 0;
+      const ah = parseFloat(document.getElementById('var-ah').value) || 0;
+
+      // Positive = Favorable (F), Negative = Unfavorable / Adverse (U)
+      const mpv = (sp - ap) * aq;
+      const muv = (sq - aq) * sp;
+      const mcv = mpv + muv;
+
+      const lrv = (sr - ar) * ah;
+      const lev = (sh - ah) * sr;
+      const lcv = lrv + lev;
+
+      const badge = (v) => v >= 0
+        ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-xs">${fmtCurr(Math.abs(v))} (F)</span>`
+        : `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold text-xs">${fmtCurr(Math.abs(v))} (U)</span>`;
+
+      const list = [
+        { name: 'Material Price Variance (MPV)', formula: '(SP − AP) × AQ', val: mpv },
+        { name: 'Material Usage Variance (MUV)', formula: '(SQ − AQ) × SP', val: muv },
+        { name: 'Total Material Cost Variance', formula: 'MPV + MUV', val: mcv },
+        { name: 'Labor Rate Variance (LRV)', formula: '(SR − AR) × AH', val: lrv },
+        { name: 'Labor Efficiency Variance (LEV)', formula: '(SH − AH) × SR', val: lev },
+        { name: 'Total Labor Cost Variance', formula: 'LRV + LEV', val: lcv },
+      ];
+
+      document.getElementById('var-output').innerHTML = list.map(v => `
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
+          <div>
+            <div class="text-xs font-bold text-slate-800">${v.name}</div>
+            <div class="text-[11px] font-mono text-slate-500 mt-0.5">${v.formula}</div>
+          </div>
+          <div class="mt-2.5 flex justify-end">${badge(v.val)}</div>
+        </div>
+      `).join('');
+    }
+
+    /* =========================================================================
+       MODULE E: TIME VALUE OF MONEY (TVM), ANNUITIES & LOAN AMORTIZATION
+       ========================================================================= */
+    function calcTVM() {
+      const mode = document.getElementById('tvm-mode').value;
+      const amt = parseFloat(document.getElementById('tvm-amt').value) || 0;
+      const annualRate = (parseFloat(document.getElementById('tvm-rate').value) || 0) / 100;
+      const years = Math.max(1, parseInt(document.getElementById('tvm-years').value) || 1);
+      const freq = parseInt(document.getElementById('tvm-freq').value) || 12;
+      const timing = document.getElementById('tvm-timing').value;
+
+      const r = annualRate / freq;
+      const n = years * freq;
+      const dueMult = timing === 'BEGIN' ? (1 + r) : 1;
+
+      const cardsBox = document.getElementById('tvm-cards');
+      const thead = document.getElementById('tvm-thead');
+      const tbody = document.getElementById('tvm-tbody');
+
+      if (mode === 'LUMP') {
+        const fv = amt * Math.pow(1 + r, n);
+        const pv = amt / Math.pow(1 + r, n);
+        const totalInt = fv - amt;
+
+        cardsBox.innerHTML = `
+          <div class="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200">
+            <div class="text-xs font-semibold text-indigo-700">Future Value (FV)</div>
+            <div class="text-lg font-bold font-mono text-indigo-950 mt-1">${fmtCurr(fv)}</div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="text-xs font-semibold text-slate-600">Present Value (PV of ${fmtCurr(amt)})</div>
+            <div class="text-lg font-bold font-mono text-slate-900 mt-1">${fmtCurr(pv)}</div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+            <div class="text-xs font-semibold text-emerald-700">Compound Interest Earned</div>
+            <div class="text-lg font-bold font-mono text-emerald-950 mt-1">${fmtCurr(totalInt)}</div>
+          </div>
+        `;
+
+        thead.innerHTML = `<tr><th class="py-2 px-3">Year</th><th class="py-2 px-3">Start Balance</th><th class="py-2 px-3">Interest</th><th class="py-2 px-3">End Balance</th></tr>`;
+        let bal = amt, html = '';
+        for (let y = 1; y <= years; y++) {
+          const endBal = bal * Math.pow(1 + r, freq);
+          html += `<tr><td class="py-2 px-3 font-semibold">Year ${y}</td><td class="py-2 px-3">${fmtCurr(bal)}</td><td class="py-2 px-3 text-emerald-600">${fmtCurr(endBal - bal)}</td><td class="py-2 px-3 font-bold">${fmtCurr(endBal)}</td></tr>`;
+          bal = endBal;
+        }
+        tbody.innerHTML = html;
+
+      } else if (mode === 'ANNUITY') {
+        const fv = r === 0 ? amt * n : amt * ((Math.pow(1 + r, n) - 1) / r) * dueMult;
+        const pv = r === 0 ? amt * n : amt * ((1 - Math.pow(1 + r, -n)) / r) * dueMult;
+        const totContrib = amt * n;
+
+        cardsBox.innerHTML = `
+          <div class="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200">
+            <div class="text-xs font-semibold text-indigo-700">Annuity Future Value</div>
+            <div class="text-lg font-bold font-mono text-indigo-950 mt-1">${fmtCurr(fv)}</div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="text-xs font-semibold text-slate-600">Annuity Present Value</div>
+            <div class="text-lg font-bold font-mono text-slate-900 mt-1">${fmtCurr(pv)}</div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+            <div class="text-xs font-semibold text-emerald-700">Total Principal Deposits</div>
+            <div class="text-lg font-bold font-mono text-emerald-950 mt-1">${fmtCurr(totContrib)}</div>
+          </div>
+        `;
+
+        thead.innerHTML = `<tr><th class="py-2 px-3">Period</th><th class="py-2 px-3">Deposit</th><th class="py-2 px-3">Interest</th><th class="py-2 px-3">Ending FV</th></tr>`;
+        let bal = 0, html = '';
+        for (let p = 1; p <= Math.min(n, 60); p++) {
+          const interest = timing === 'BEGIN' ? (bal + amt) * r : bal * r;
+          bal += amt + interest;
+          html += `<tr><td class="py-2 px-3 font-semibold">#${p}</td><td class="py-2 px-3">${fmtCurr(amt)}</td><td class="py-2 px-3 text-emerald-600">${fmtCurr(interest)}</td><td class="py-2 px-3 font-bold">${fmtCurr(bal)}</td></tr>`;
+        }
+        tbody.innerHTML = html;
+
+      } else if (mode === 'LOAN') {
+        const pmt = r === 0 ? amt / n : (amt * r) / (1 - Math.pow(1 + r, -n));
+        const totalPay = pmt * n;
+        const totalInt = totalPay - amt;
+
+        cardsBox.innerHTML = `
+          <div class="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200">
+            <div class="text-xs font-semibold text-indigo-700">Periodic Payment (EMI)</div>
+            <div class="text-lg font-bold font-mono text-indigo-950 mt-1">${fmtCurr(pmt)}</div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200">
+            <div class="text-xs font-semibold text-rose-700">Total Interest Payable</div>
+            <div class="text-lg font-bold font-mono text-rose-950 mt-1">${fmtCurr(totalInt)}</div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="text-xs font-semibold text-slate-600">Total Repayment</div>
+            <div class="text-lg font-bold font-mono text-slate-900 mt-1">${fmtCurr(totalPay)}</div>
+          </div>
+        `;
+
+        thead.innerHTML = `<tr><th class="py-2 px-3">Pmt #</th><th class="py-2 px-3">Payment</th><th class="py-2 px-3">Principal</th><th class="py-2 px-3">Interest</th><th class="py-2 px-3">Balance</th></tr>`;
+        let bal = amt, html = '';
+        for (let p = 1; p <= Math.min(n, 120); p++) {
+          const intPart = bal * r;
+          const prinPart = pmt - intPart;
+          bal = Math.max(0, bal - prinPart);
+          html += `<tr><td class="py-2 px-3 font-semibold">#${p}</td><td class="py-2 px-3">${fmtCurr(pmt)}</td><td class="py-2 px-3 text-emerald-600">${fmtCurr(prinPart)}</td><td class="py-2 px-3 text-rose-600">${fmtCurr(intPart)}</td><td class="py-2 px-3 font-bold">${fmtCurr(bal)}</td></tr>`;
+        }
+        tbody.innerHTML = html;
+      }
+    }
+
+    /* =========================================================================
+       INITIALIZE ALL MODULES ON LOAD
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      calcDepreciation();
+      calcBadDebts();
+      calcRatios();
+      calcCostSheet();
+      calcCVP();
+      calcEOQ();
+      calcVariances();
+      calcTVM();
+    });
+  </script>
+</body>
+</html>
